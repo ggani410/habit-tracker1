@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="습관 트래커">
+<title>습관 트래커</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600&display=swap');
+
+  :root {
+    --green: #1D9E75;
+    --green-light: #E1F5EE;
+    --green-dark: #0F6E56;
+    --bg: #F7F6F2;
+    --card: #FFFFFF;
+    --text: #1a1a1a;
+    --text-sub: #6b6b6b;
+    --text-hint: #aaa;
+    --border: rgba(0,0,0,0.09);
+    --border-mid: rgba(0,0,0,0.15);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --card: #1c1c1b;
+      --text: #f0ede8;
+      --text-sub: #9a9790;
+      --text-hint: #555;
+      --border: rgba(255,255,255,0.08);
+      --border-mid: rgba(255,255,255,0.14);
+      --green-light: #0d3326;
+    }
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    font-family: 'Noto Sans KR', -apple-system, sans-serif;
+    color: var(--text);
+    overscroll-behavior: none;
+  }
+
+  .app {
+    max-width: 430px;
+    margin: 0 auto;
+    min-height: 100dvh;
+    padding: 0 0 40px;
+  }
+
+  .header {
+    padding: 56px 20px 20px;
+    background: var(--bg);
+  }
+
+  .header-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .date-small {
+    font-size: 13px;
+    color: var(--text-sub);
+    letter-spacing: 0.02em;
+    margin-bottom: 4px;
+  }
+
+  .date-big {
+    font-size: 30px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+
+  .streak-badge {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 12px;
+    font-size: 13px;
+    color: var(--text-sub);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 4px;
+  }
+
+  .streak-num { font-weight: 600; color: var(--green); }
+
+  .progress-wrap {
+    margin-top: 16px;
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+  }
+
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+
+  .progress-title { font-size: 13px; color: var(--text-sub); }
+  .progress-pct { font-size: 20px; font-weight: 600; color: var(--green); }
+
+  .bar-bg {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    background: var(--green);
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(.4,0,.2,1);
+  }
+
+  .sections { padding: 8px 16px 0; display: flex; flex-direction: column; gap: 10px; }
+
+  .card {
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .card-row {
+    display: flex;
+    align-items: center;
+    padding: 14px 16px;
+    gap: 12px;
+  }
+
+  .card-icon { font-size: 20px; flex-shrink: 0; width: 28px; text-align: center; }
+
+  .card-body { flex: 1; min-width: 0; }
+
+  .card-title { font-size: 15px; font-weight: 500; }
+  .card-sub { font-size: 12px; color: var(--text-sub); margin-top: 2px; }
+
+  .check-circle {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-mid);
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.18s;
+    -webkit-appearance: none;
+  }
+
+  .check-circle.done {
+    background: var(--green);
+    border-color: var(--green);
+  }
+
+  .check-circle svg { opacity: 0; transition: opacity 0.15s; }
+  .check-circle.done svg { opacity: 1; }
+
+  .divider { height: 0.5px; background: var(--border); margin: 0 16px; }
+
+  /* Supplement rows */
+  .supp-row {
+    display: flex;
+    align-items: center;
+    padding: 11px 16px;
+    gap: 10px;
+  }
+
+  .supp-time-icon { font-size: 16px; flex-shrink: 0; }
+
+  .supp-info { flex: 1; }
+  .supp-time-label { font-size: 12px; color: var(--text-sub); }
+  .supp-items-label { font-size: 13px; font-weight: 500; margin-top: 1px; }
+
+  .supp-check {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: 1.5px solid var(--border-mid);
+    background: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.18s;
+    -webkit-appearance: none;
+  }
+
+  .supp-check.done { background: var(--green); border-color: var(--green); }
+  .supp-check svg { opacity: 0; transition: opacity 0.15s; }
+  .supp-check.done svg { opacity: 1; }
+
+  /* Book input */
+  .book-input-wrap { padding: 0 16px 13px; }
+  .book-input {
+    width: 100%;
+    font-size: 13px;
+    padding: 9px 12px;
+    border: 0.5px solid var(--border-mid);
+    border-radius: var(--radius-sm);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  .book-input:focus { border-color: var(--green); }
+  .book-input::placeholder { color: var(--text-hint); }
+
+  /* Japanese study buttons */
+  .jp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 0 16px 14px;
+  }
+
+  .jp-btn {
+    padding: 10px 4px 8px;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid var(--border);
+    background: var(--bg);
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+    -webkit-appearance: none;
+  }
+
+  .jp-btn.active {
+    border-color: var(--green);
+    background: var(--green-light);
+  }
+
+  .jp-emoji { font-size: 20px; display: block; }
+  .jp-label { font-size: 11px; color: var(--text-sub); margin-top: 4px; display: block; font-family: inherit; }
+  .jp-btn.active .jp-label { color: var(--green-dark); font-weight: 500; }
+
+  .jp-status {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px 12px;
+  }
+
+  .jp-hint { font-size: 12px; color: var(--text-hint); }
+
+  .jp-pill {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background: var(--bg);
+    color: var(--text-sub);
+    border: 0.5px solid var(--border);
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+
+  .jp-pill.done {
+    background: var(--green-light);
+    color: var(--green-dark);
+    border-color: transparent;
+  }
+
+  /* History button */
+  .history-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: calc(100% - 32px);
+    margin: 12px 16px 0;
+    padding: 13px;
+    background: var(--card);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 14px;
+    color: var(--text-sub);
+    cursor: pointer;
+    font-family: inherit;
+    -webkit-appearance: none;
+    transition: background 0.15s;
+  }
+
+  .history-btn:active { background: var(--border); }
+
+  /* History modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+  }
+
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+
+  .modal-sheet {
+    background: var(--bg);
+    border-radius: 20px 20px 0 0;
+    max-height: 75dvh;
+    overflow-y: auto;
+    padding: 0 0 40px;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+  }
+
+  .modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+  .modal-handle {
+    width: 36px; height: 4px;
+    background: var(--border-mid);
+    border-radius: 99px;
+    margin: 12px auto 16px;
+  }
+
+  .modal-title {
+    font-size: 17px;
+    font-weight: 600;
+    padding: 0 20px 12px;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .history-list { padding: 8px 16px; }
+
+  .history-item {
+    padding: 12px 0;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .history-item:last-child { border-bottom: none; }
+
+  .history-date { font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+
+  .history-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .h-dot {
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 99px;
+    background: var(--green-light);
+    color: var(--green-dark);
+  }
+
+  .h-dot.incomplete {
+    background: var(--border);
+    color: var(--text-hint);
+  }
+
+  .empty-history {
+    text-align: center;
+    padding: 32px 0;
+    color: var(--text-hint);
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-top">
+      <div>
+        <div class="date-small" id="date-sub"></div>
+        <div class="date-big" id="date-main"></div>
+      </div>
+      <div class="streak-badge">🔥 <span class="streak-num" id="streak-num">0</span>일 연속</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-top">
+        <span class="progress-title">오늘 달성률</span>
+        <span class="progress-pct" id="pct-text">0%</span>
+      </div>
+      <div class="bar-bg"><div class="bar-fill" id="bar" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div class="sections">
+
+    <!-- 운동 -->
+    <div class="card">
+      <div class="card-row">
+        <div class="card-icon">🏋️</div>
+        <div class="card-body">
+          <div class="card-title">운동하기</div>
+          <div class="card-sub">필테 · 홈트 · 기타</div>
+        </div>
+        <button class="check-circle" id="exercise-btn" onclick="toggle('exercise')">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polyline points="2,7 5.5,11 12,3" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 영양제 -->
+    <div class="card">
+      <div class="card-row" style="padding-bottom:10px;">
+        <div class="card-icon">💊</div>
+        <div class="card-body">
+          <div class="card-title">영양제 복용</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="supp-row">
+        <div class="supp-time-icon">🌅</div>
+        <div class="supp-info">
+          <div class="supp-time-label">아침 (식후)</div>
+          <div class="supp-items-label">비타민D · 오메가3 · 프로폴리스</div>
+        </div>
+        <button class="supp-check" id="supp-morning" onclick="toggleSupp('morning')">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="1.5,6 4.5,9.5 10.5,2.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="divider"></div>
+      <div class="supp-row">
+        <div class="supp-time-icon">🍽️</div>
+        <div class="supp-info">
+          <div class="supp-time-label">점심 (식후)</div>
+          <div class="supp-items-label">비타민C</div>
+        </div>
+        <button class="supp-check" id="supp-lunch" onclick="toggleSupp('lunch')">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="1.5,6 4.5,9.5 10.5,2.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="divider"></div>
+      <div class="supp-row">
+        <div class="supp-time-icon">🌆</div>
+        <div class="supp-info">
+          <div class="supp-time-label">저녁 (식후)</div>
+          <div class="supp-items-label">이노시톨</div>
+        </div>
+        <button class="supp-check" id="supp-evening" onclick="toggleSupp('evening')">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="1.5,6 4.5,9.5 10.5,2.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="divider"></div>
+      <div class="supp-row">
+        <div class="supp-time-icon">🌙</div>
+        <div class="supp-info">
+          <div class="supp-time-label">자기 전 (공복)</div>
+          <div class="supp-items-label">마그네슘</div>
+        </div>
+        <button class="supp-check" id="supp-night" onclick="toggleSupp('night')">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><polyline points="1.5,6 4.5,9.5 10.5,2.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 독서 -->
+    <div class="card">
+      <div class="card-row" style="padding-bottom: 8px;">
+        <div class="card-icon">📚</div>
+        <div class="card-body">
+          <div class="card-title">독서</div>
+          <div class="card-sub">10분 이상</div>
+        </div>
+        <button class="check-circle" id="reading-btn" onclick="toggle('reading')">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><polyline points="2,7 5.5,11 12,3" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="book-input-wrap">
+        <input class="book-input" type="text" id="book-title" placeholder="📖 읽은 책 제목을 입력하세요" oninput="saveBookTitle()" />
+      </div>
+    </div>
+
+    <!-- 일본어 -->
+    <div class="card">
+      <div class="card-row" style="padding-bottom: 8px;">
+        <div class="card-icon">🇯🇵</div>
+        <div class="card-body">
+          <div class="card-title">일본어 공부</div>
+          <div class="card-sub">2개 이상 선택하면 완료</div>
+        </div>
+      </div>
+      <div class="jp-grid">
+        <button class="jp-btn" id="jp-duo" onclick="toggleJp('duo')">
+          <span class="jp-emoji">🦉</span>
+          <span class="jp-label">듀오링고</span>
+        </button>
+        <button class="jp-btn" id="jp-speak" onclick="toggleJp('speak')">
+          <span class="jp-emoji">🎤</span>
+          <span class="jp-label">스픽</span>
+        </button>
+        <button class="jp-btn" id="jp-etc" onclick="toggleJp('etc')">
+          <span class="jp-emoji">🎌</span>
+          <span class="jp-label">기타</span>
+        </button>
+      </div>
+      <div class="jp-status">
+        <span class="jp-hint" id="jp-hint">듀오링고, 스픽, 기타 중 선택</span>
+        <span class="jp-pill" id="jp-pill">0 / 3</span>
+      </div>
+    </div>
+
+  </div>
+
+  <button class="history-btn" onclick="openHistory()">
+    📅 지난 기록 보기
+  </button>
+</div>
+
+<!-- History modal -->
+<div class="modal-overlay" id="modal" onclick="closeHistoryOutside(event)">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">지난 기록</div>
+    <div class="history-list" id="history-list"></div>
+  </div>
+</div>
+
+<script>
+const DAYS = ['일','월','화','수','목','금','토'];
+const MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function loadState() {
+  const key = todayKey();
+  const raw = localStorage.getItem('habit_' + key);
+  if (raw) return JSON.parse(raw);
+  return {
+    exercise: false,
+    supp: { morning: false, lunch: false, evening: false, night: false },
+    reading: false,
+    bookTitle: '',
+    jp: { duo: false, speak: false, etc: false }
+  };
+}
+
+function saveState() {
+  localStorage.setItem('habit_' + todayKey(), JSON.stringify(state));
+  updateStreak();
+}
+
+let state = loadState();
+
+function setDate() {
+  const d = new Date();
+  document.getElementById('date-sub').textContent = d.getFullYear() + '년 ' + MONTHS[d.getMonth()] + ' ' + DAYS[d.getDay()] + '요일';
+  document.getElementById('date-main').textContent = d.getDate() + '일';
+}
+
+function toggle(key) {
+  state[key] = !state[key];
+  document.getElementById(key + '-btn').classList.toggle('done', state[key]);
+  saveState(); updateProgress();
+}
+
+function toggleSupp(key) {
+  state.supp[key] = !state.supp[key];
+  document.getElementById('supp-' + key).classList.toggle('done', state.supp[key]);
+  saveState(); updateProgress();
+}
+
+function toggleJp(key) {
+  state.jp[key] = !state.jp[key];
+  document.getElementById('jp-' + key).classList.toggle('active', state.jp[key]);
+  updateJpUI(); saveState(); updateProgress();
+}
+
+function updateJpUI() {
+  const count = Object.values(state.jp).filter(Boolean).length;
+  const done = count >= 2;
+  document.getElementById('jp-pill').textContent = count + ' / 3';
+  document.getElementById('jp-pill').classList.toggle('done', done);
+  document.getElementById('jp-hint').textContent = done ? '완료! 🎉' : '2개 이상 선택하면 완료';
+}
+
+function saveBookTitle() {
+  state.bookTitle = document.getElementById('book-title').value;
+  saveState();
+}
+
+function updateProgress() {
+  const suppDone = Object.values(state.supp).filter(Boolean).length === 4;
+  const jpDone = Object.values(state.jp).filter(Boolean).length >= 2;
+  const done = [state.exercise, suppDone, state.reading, jpDone].filter(Boolean).length;
+  const pct = Math.round((done / 4) * 100);
+  document.getElementById('bar').style.width = pct + '%';
+  document.getElementById('pct-text').textContent = pct + '%';
+}
+
+function updateStreak() {
+  let streak = 0;
+  const d = new Date();
+  while (true) {
+    const k = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+    const raw = localStorage.getItem('habit_' + k);
+    if (!raw) break;
+    const s = JSON.parse(raw);
+    const suppDone = Object.values(s.supp).filter(Boolean).length === 4;
+    const jpDone = Object.values(s.jp).filter(Boolean).length >= 2;
+    const done = [s.exercise, suppDone, s.reading, jpDone].filter(Boolean).length;
+    if (done === 0 && k !== todayKey()) break;
+    if (done > 0) streak++;
+    d.setDate(d.getDate() - 1);
+  }
+  document.getElementById('streak-num').textContent = streak;
+}
+
+function renderUI() {
+  document.getElementById('exercise-btn').classList.toggle('done', state.exercise);
+  ['morning','lunch','evening','night'].forEach(k => {
+    document.getElementById('supp-' + k).classList.toggle('done', state.supp[k]);
+  });
+  document.getElementById('reading-btn').classList.toggle('done', state.reading);
+  document.getElementById('book-title').value = state.bookTitle || '';
+  ['duo','speak','etc'].forEach(k => {
+    document.getElementById('jp-' + k).classList.toggle('active', state.jp[k]);
+  });
+  updateJpUI();
+  updateProgress();
+  updateStreak();
+}
+
+function openHistory() {
+  const list = document.getElementById('history-list');
+  list.innerHTML = '';
+  const keys = Object.keys(localStorage)
+    .filter(k => k.startsWith('habit_'))
+    .sort().reverse().slice(0, 30);
+
+  if (keys.length === 0) {
+    list.innerHTML = '<div class="empty-history">아직 기록이 없어요</div>';
+  } else {
+    keys.forEach(k => {
+      const dateStr = k.replace('habit_', '');
+      const s = JSON.parse(localStorage.getItem(k));
+      const suppDone = Object.values(s.supp).filter(Boolean).length === 4;
+      const jpDone = Object.values(s.jp).filter(Boolean).length >= 2;
+      const items = [
+        { label: '운동', done: s.exercise },
+        { label: '아침 영양제', done: s.supp.morning },
+        { label: '점심 영양제', done: s.supp.lunch },
+        { label: '저녁 영양제', done: s.supp.evening },
+        { label: '자기전 영양제', done: s.supp.night },
+        { label: '독서' + (s.bookTitle ? ' (' + s.bookTitle + ')' : ''), done: s.reading },
+        { label: '일본어', done: jpDone },
+      ];
+      const [y, m, d] = dateStr.split('-');
+      const dateObj = new Date(+y, +m-1, +d);
+      const label = m + '/' + d + ' (' + DAYS[dateObj.getDay()] + ')';
+      const el = document.createElement('div');
+      el.className = 'history-item';
+      el.innerHTML = '<div class="history-date">' + label + '</div><div class="history-dots">' +
+        items.map(i => '<span class="h-dot' + (i.done ? '' : ' incomplete') + '">' + i.label + '</span>').join('') +
+        '</div>';
+      list.appendChild(el);
+    });
+  }
+  document.getElementById('modal').classList.add('open');
+}
+
+function closeHistoryOutside(e) {
+  if (e.target === document.getElementById('modal')) {
+    document.getElementById('modal').classList.remove('open');
+  }
+}
+
+setDate();
+renderUI();
+</script>
+</body>
+</html>
